@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>智能课表助手 · PBL3-7</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 线性图标集（单色，跟随文字颜色） -->
+<svg class="svg-sprite" aria-hidden="true"><defs>
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M8 14h3v3H8z"/></symbol>
+  <symbol id="i-courses" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M9 9v11"/></symbol>
+  <symbol id="i-exception" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="M10 14l4 4M14 14l-4 4"/></symbol>
+  <symbol id="i-ai" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/></symbol>
+  <symbol id="i-arch" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><rect x="3" y="10" width="18" height="5" rx="1"/><rect x="3" y="17" width="18" height="5" rx="1"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2 1-1.2 1.8M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4zM20 4h-3a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h3z"/></symbol>
+  <symbol id="i-empty" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M8 14h8"/></symbol>
+</defs></svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-mark"><svg class="ico ico-lg"><use href="#i-today"/></svg></div>
+    <div class="brand-text">
+      <h1>智能课表助手</h1>
+      <p>一句话查课表 · 本地优先 · PBL3-7</p>
+    </div>
+  </div>
+  <div class="top-status">
+    <span class="date-chip" id="todayLabel"></span>
+    <span class="badge badge-ok" id="coreBadge"><span class="dot"></span>本地核心就绪</span>
+    <span class="badge" id="aiBadge">AI 未配置 · 自动降级</span>
+    <button class="btn btn-ghost btn-sm btn-guide" id="btnGuide"><svg class="ico"><use href="#i-help"/></svg>使用指南</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar">
+    <div class="nav-group-title">功能</div>
+    <button class="nav-item active" data-page="today"><svg class="ico"><use href="#i-today"/></svg>今日 / 本周</button>
+    <button class="nav-item" data-page="courses"><svg class="ico"><use href="#i-courses"/></svg>课表维护</button>
+    <button class="nav-item" data-page="exceptions"><svg class="ico"><use href="#i-exception"/></svg>调课停课日</button>
+    <button class="nav-item" data-page="ai"><svg class="ico"><use href="#i-ai"/></svg>AI 助手</button>
+    <div class="nav-group-title">说明</div>
+    <button class="nav-item" data-page="architecture"><svg class="ico"><use href="#i-arch"/></svg>架构说明</button>
+    <button class="nav-item" data-page="settings"><svg class="ico"><use href="#i-settings"/></svg>设置</button>
+
+    <div class="sidebar-foot">
+      <div class="side-card">
+        <div class="mini-title"><svg class="ico"><use href="#i-bell"/></svg>下一节课</div>
+        <div id="sideNext" class="side-next">暂无数据</div>
+        <button class="btn btn-ghost btn-sm" id="sideNextBtn">查看卡片 <svg class="ico"><use href="#i-arrow"/></svg></button>
+      </div>
+      <div class="sample-tip hidden" id="sampleTip">
+        <span class="sample-tip-dot"></span>
+        <div><b>当前是示例课表</b><br>随便点点试试，再换成自己的</div>
+        <button class="link-btn" id="btnGoMine">去录入 →</button>
+      </div>
+    </div>
+  </nav>
+
+  <main class="content">
+
+    <!-- 三步上手（新用户引导条） -->
+    <div class="onboard" id="onboard">
+      <div class="onboard-head">
+        <div class="onboard-title">
+          <span class="onboard-badge">新手指引</span>
+          <b>三步上手</b>
+          <span class="onboard-sub" id="onboardSub">已载入一张真实班级课表（含连堂、单双周、校区教室），跟着点一遍就会用了</span>
+        </div>
+        <button class="onboard-close" id="btnOnboardClose" title="关闭引导">×</button>
+      </div>
+      <div class="onboard-steps" id="onboardSteps">
+        <button class="onboard-step" data-step="1">
+          <span class="step-no">1</span>
+          <span class="step-txt"><b>先看看</b><small>今日课程、本周课表、下一节课</small></span>
+          <span class="step-check"><svg class="ico"><use href="#i-check"/></svg></span>
+          <svg class="ico step-arrow"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="onboard-step" data-step="2">
+          <span class="step-no">2</span>
+          <span class="step-txt"><b>问一句</b><small>用大白话查课表、改进度</small></span>
+          <span class="step-check"><svg class="ico"><use href="#i-check"/></svg></span>
+          <svg class="ico step-arrow"><use href="#i-arrow"/></svg>
+        </button>
+        <button class="onboard-step" data-step="3">
+          <span class="step-no">3</span>
+          <span class="step-txt"><b>换成我的</b><small>清空示例，录入自己的课表</small></span>
+          <span class="step-check"><svg class="ico"><use href="#i-check"/></svg></span>
+          <svg class="ico step-arrow"><use href="#i-arrow"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- 今日 / 本周 -->
+    <section class="page active" id="page-today">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">我的课表</div>
+          <h2>课程安排</h2>
+          <p class="sub" id="viewTitle"></p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="btnPrevDay">前一天</button>
+          <button class="btn btn-ghost" id="btnToday">回到今天</button>
+          <button class="btn btn-ghost" id="btnNextDay">后一天</button>
+          <button class="btn btn-primary" id="btnToggleView">切换本周视图</button>
+        </div>
+      </div>
+
+      <div class="hero">
+        <div class="hero-main">
+          <div class="hero-label" id="heroLabel">今天</div>
+          <div class="hero-date" id="heroDate"></div>
+          <div class="hero-desc" id="heroDesc"></div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat"><div class="stat-num" id="statToday">0</div><div class="stat-k">今日节次</div></div>
+          <div class="stat"><div class="stat-num" id="statWeek">0</div><div class="stat-k">本周节次</div></div>
+          <div class="stat"><div class="stat-num" id="statNext">—</div><div class="stat-k">距下节课</div></div>
+        </div>
+      </div>
+
+      <div class="meta-strip" id="metaCard"></div>
+
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>看今天 / 本周上什么课、在哪上、要带什么。<b>怎么用：</b>用上方按钮翻日期或切本周，点「详情」看下一节课卡片，点右上按钮导出日历或图片。同一时段有多门课时，标「本周」的才是这一周真正要上的。</span></div>
+
+      <div class="card card-accent" id="nextCard">
+        <div class="card-head"><h3><svg class="ico"><use href="#i-bell"/></svg>下一节课</h3><button class="btn btn-ghost btn-sm" id="btnNextDetail">查看详情</button></div>
+        <div id="nextCardBody" class="next-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 id="tableTitle">当日课程</h3>
+          <div class="btn-row">
+            <button class="btn btn-ghost btn-sm" id="btnExportIcs">导出 ICS 日历</button>
+            <button class="btn btn-ghost btn-sm" id="btnExportPng">导出课表图片</button>
+          </div>
+        </div>
+        <div id="todayTableWrap"></div>
+      </div>
+    </section>
+
+    <!-- 课表维护 -->
+    <section class="page" id="page-courses">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">F1 / F2</div>
+          <h2>课表维护</h2>
+          <p class="sub">按真实班级课表字段录入 · 截图智能导入（AI 可选）</p>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="btnImportShot">截图导入</button>
+          <button class="btn btn-ghost" id="btnLoadSample">载入示例课表</button>
+          <button class="btn btn-ghost btn-danger" id="btnClearAll">清空全部</button>
+        </div>
+      </div>
+
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>按真实课表把课程录进来（课程代码、教师、连堂大节、周次+单双周、校区教学楼教室、类别）。<b>怎么用：</b>左边填表单点「新增课程」；点右侧表格「修改」可改、「删除」可删。<b>同一格按单双周分开上的几门课要录成多条</b>，程序会自动算本周该上哪门。带 <span class="help-dot">?</span> 的字段有说明。</span></div>
+
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h3 id="formTitle">新增课程</h3><button class="btn btn-ghost btn-sm" id="btnClearForm">清空表单</button></div>
+          <form id="courseForm" class="form-grid">
+            <label>课程名<input type="text" id="fName" placeholder="如 数字图像处理及应用" required></label>
+            <label>课程代码 <span class="help-dot" title="教务系统里的课程代码，如 E402197.03">?</span><input type="text" id="fCode" placeholder="如 E402197.03"></label>
+            <label>教师<input type="text" id="fTeacher" placeholder="如 罗文骏"></label>
+            <label>星期<select id="fWeekday"></select></label>
+            <label>起始节 <span class="help-dot" title="连堂大节的第一小节。例：1-2 节连堂填 1，第 9 节单节填 9">?</span><select id="fPeriodStart"></select></label>
+            <label>结束节 <span class="help-dot" title="连堂大节的最后一小节。单节就填和起始节相同">?</span><select id="fPeriodEnd"></select></label>
+            <label>地点 <span class="help-dot" title="教学楼 + 教室，按课表原文填，如 二教110 / 西教A303 / 体育场（蓝区）">?</span><input type="text" id="fLocation" placeholder="如 二教110"></label>
+            <label>校区<input type="text" id="fCampus" placeholder="如 成都校区 / 什邡校区"></label>
+            <label>课程类别<select id="fCategory"><option value="理论">理论课</option><option value="实践">实践 / 项目</option><option value="体育">体育</option><option value="实验">实验 / 上机</option><option value="其他">其他</option></select></label>
+            <label>周次类型 <span class="help-dot" title="每周＝周次范围内每周都上；单周＝只在第 1、3、5… 周；双周＝只在第 2、4、6… 周">?</span><select id="fParity"><option value="all">每周</option><option value="odd">单周</option><option value="even">双周</option></select></label>
+            <label>起始周 <span class="help-dot" title="课表上括号里的周次起点，如 1-16 填 1、9-15单 填 9">?</span><input type="number" id="fStartWeek" min="1" value="1"></label>
+            <label>结束周 <span class="help-dot" title="课表上括号里的周次终点，如 1-16 填 16、6-8双 填 8">?</span><input type="number" id="fEndWeek" min="1" value="16"></label>
+            <label>备注<input type="text" id="fNote" placeholder="选填，如 合班 / 实验周"></label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="btnSaveCourse">新增课程</button>
+              <span class="hint" id="formHint">点击表格中的「修改」可编辑已有课程</span>
+            </div>
+          </form>
+          <div class="note-box">按真实班级课表的结构录入：<b>一个课程占一个连堂大节</b>（如 1-2、3-4、5-6、7-8 节），同一时段若有几门课按单双周分开上，就<b>分别录成多条</b>，程序会自动判断本周该上哪门。上课时间在「设置 → 作息时间表」里，默认 11 节。</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>已录入课程</h3><span class="count" id="courseCount"></span></div>
+          <div class="table-scroll"><table class="grid" id="courseTable"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 例外日期 -->
+    <section class="page" id="page-exceptions">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">F8</div>
+          <h2>调课停课日管理</h2>
+          <p class="sub">放假、停课、补课，登记一次就自动生效</p>
+        </div>
+      </div>
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>登记「哪天不上课」或「哪天按别的星期上课」。登记后，首页查询、下一节课和上课提醒都会自动跟着变。<b>怎么用：</b>选日期 → 选类型 → 添加即可。</span></div>
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h3>添加例外</h3></div>
+          <form id="excForm" class="form-grid">
+            <label>日期<input type="date" id="eDate" required></label>
+            <label>类型<select id="eKind"><option value="停课">停课</option><option value="补课">补课</option></select></label>
+            <label>参照星期 <span class="help-dot" title="仅「补课」需要填：这一天按哪个星期的课表上课">?</span><select id="eTarget"></select></label>
+            <label>备注<input type="text" id="eNote" placeholder="如 国庆假期 / 周三上周一的课"></label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">添加 / 保存</button>
+              <span class="hint">同一天重复添加视为修改</span>
+            </div>
+          </form>
+          <div class="note-box"><b>举例：</b>「周三上周一的课」——日期选周三，类型选补课，参照星期选周一。这样周三就会显示周一的课程。</div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>例外日期表</h3><span class="count" id="excCount"></span></div>
+          <div class="table-scroll"><table class="grid" id="excTable"></table></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- AI 助手 -->
+    <section class="page" id="page-ai">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">F6 / F7</div>
+          <h2>AI 助手</h2>
+          <p class="sub">用大白话查课表、改信息，不用记格式</p>
+        </div>
+      </div>
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>直接打字问「明天下午有啥课」，或者说「把高数进度更新到第三章」。改动会先弹窗让你确认，不会悄悄改数据。<b>怎么用：</b>点下面的示例句就能直接试，也可以在输入框里自己写。</span></div>
+      <div class="card">
+        <div class="note-box"><b>不配 AI 也能用。</b>没填 API 或调用失败时，会自动降级为本地规则解析，课表存储和提醒始终不经过 AI。配置方法见「设置」页。</div>
+        <div id="aiLog" class="ai-log"></div>
+        <div class="ai-input-row">
+          <input type="text" id="aiInput" placeholder="例如：明天下午有啥课 / 这周几节高数 / 把高数进度更新到第三章">
+          <button class="btn btn-primary" id="btnAsk">提问</button>
+          <button class="btn btn-ghost" id="btnWrite">写入</button>
+          <button class="btn btn-ghost" id="btnClearLog">清空</button>
+        </div>
+        <div class="examples-head"><b>点一句试试</b><span>「问一问」用提问，「改一改」用写入，点击即执行</span></div>
+        <div class="examples" id="aiExamples"></div>
+      </div>
+    </section>
+
+    <!-- 架构说明 -->
+    <section class="page" id="page-architecture">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">设计说明</div>
+          <h2>架构说明</h2>
+          <p class="sub">四层结构与 AI 降级旁路</p>
+        </div>
+      </div>
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>给报告 / 答辩用的项目结构说明。下面按你的习惯用文本字符画呈现，最后一张表是 9 个功能模块对照。</span></div>
+      <div class="card">
+        <div class="card-head"><h3>功能架构图（文本形式）</h3></div>
+<pre class="ascii">
+  表现层          页面 / 快捷键 / 浏览器通知 / 导出下载
+      |
+      +------- AI 增强层（可旁路）
+      |          截图识别 / 意图解析 / JSON Schema 校验
+      |             |
+      |             +--- 不可用 ---> 降级旁路 ---+
+      |                                        |
+      +------- 本地核心层 &lt;-------------------+
+                  检索 / 提醒 / 例外 / 导出 / 周次推算
+                          |
+                          v
+                  数据层   localStorage
+                  课程表 / 例外表 / 设置
+</pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>降级处理流程</h3></div>
+<pre class="ascii">
+  用户操作
+      |
+      v
+  尝试 AI 增强路径 ----> 成功 ----> 人工校准确认 ----> 入库
+      |
+      +---- 不可用（断网 / 接口故障 / 额度耗尽）
+                  |
+                  +---- 截图导入      降级为 手动表单录入
+                  +---- 自然语言问答  降级为 本地规则解析 + 确定性检索
+                  +---- 口述更新      降级为 表单编辑字段
+
+  课表存储与定时提醒两条链路始终不经过 AI
+</pre>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>功能模块对照</h3><span class="count">F1 – F9 共 9 项</span></div>
+        <div class="table-scroll"><table class="grid" id="moduleTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="page-settings">
+      <div class="page-head">
+        <div>
+          <div class="eyebrow">配置 / 数据</div>
+          <h2>设置</h2>
+          <p class="sub">留空 AI 配置即可完全离线使用</p>
+        </div>
+      </div>
+      <div class="intro"><svg class="ico"><use href="#i-help"/></svg><span><b>这一页做什么：</b>维护课表表头信息、学期第一周、11 节作息时间表、提醒提前量与可选 AI 接口；右边能导出 / 导入数据备份。<b>换课表时先改「学期第一周周一」和作息时间</b>，否则周次和上课时间会算错。</span></div>
+      <div class="split">
+        <div class="card">
+          <div class="card-head"><h3>课表信息与基础设置</h3></div>
+          <form id="settingsForm" class="form-grid">
+            <div class="form-section">课表信息（表头）</div>
+            <label>班级名称<input type="text" id="mClass" placeholder="如 20254020604"></label>
+            <label>所属专业<input type="text" id="mMajor" placeholder="如 人工智能"></label>
+            <label>学年学期<input type="text" id="mTerm" placeholder="如 2026-2027学年第一学期"></label>
+            <label>应修学分<input type="text" id="mCredit" placeholder="如 29.25"></label>
+            <label>计划 / 实际人数<input type="text" id="mPeople" placeholder="如 40/33"></label>
+            <label>默认校区<input type="text" id="mCampus" placeholder="如 成都校区"></label>
+            <div class="form-section">基础参数</div>
+            <label>学期第一周周一 <span class="help-dot" title="开学那一周的周一日期。程序靠它推算现在是第几周、单周还是双周，填错会导致课程显示不对">?</span><input type="date" id="sSemester" required></label>
+            <label>提前提醒（分钟）<input type="number" id="sLead" min="1" value="15"></label>
+            <label>学期周数<input type="number" id="sWeeks" min="1" value="16"></label>
+            <div class="form-section">AI 接口（可选，留空即离线）</div>
+            <label>API 地址 <span class="help-dot" title="可选。OpenAI 兼容接口地址，例如 https://api.openai.com/v1">?</span><input type="text" id="sApiBase" placeholder="留空 = 离线使用"></label>
+            <label>API 密钥<input type="password" id="sApiKey" placeholder="留空则 AI 自动降级"></label>
+            <label>模型名<input type="text" id="sModel" placeholder="如 gpt-4o-mini"></label>
+            <label>视觉模型名<input type="text" id="sVisionModel" placeholder="选填，留空复用模型名"></label>
+            <div class="form-actions"><button type="submit" class="btn btn-primary">保存设置</button><span class="hint">下方作息时间表会一并保存</span></div>
+          </form>
+          <div class="note-box">
+            浏览器直连第三方大模型接口可能受 CORS 限制；若失败会自动降级，本地功能不受影响。
+            网页无法注册系统级全局热键，快捷键 Ctrl+Shift+T 仅在当前页面生效；桌面通知需页面保持打开。
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>数据备份</h3></div>
+          <p class="body-text">数据保存在本浏览器的 localStorage 中，刷新和重开都会保留，不会上传到任何服务器。换浏览器或换电脑时，用下面的按钮迁移。</p>
+          <div class="btn-row wrap">
+            <button class="btn btn-ghost" id="btnExportJson">导出数据 JSON</button>
+            <button class="btn btn-ghost" id="btnImportJson">导入数据 JSON</button>
+            <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+          </div>
+          <div class="card-head" style="margin-top:24px"><h3>当前状态</h3></div>
+          <div id="statusList" class="status-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3><svg class="ico"><use href="#i-today"/></svg>作息时间表（11 节 · 按真实班级课表）</h3><span class="count">保存设置时一并写入</span></div>
+        <p class="body-text">按课表底部「各校区作息时间说明」录入：上午 1-4 节、下午 5-8 节、晚上 9-11 节。连堂大节（如 1-2 节）取第 1 节的上课时间与第 2 节的下课时间。成都校区与什邡校区若作息不同，可切换「校区」分别维护。</p>
+        <div class="btn-row" style="margin-bottom:12px">
+          <span class="hint">当前维护校区：</span>
+          <select id="ptCampus" style="border:1px solid var(--border-strong);border-radius:8px;padding:6px 10px"><option value="成都校区">成都校区</option><option value="什邡校区">什邡校区</option></select>
+          <button class="btn btn-ghost btn-sm" id="btnPtCopy">复制另一校区作息</button>
+        </div>
+        <div class="table-scroll"><table class="grid" id="periodTable"></table></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3><svg class="ico"><use href="#i-help"/></svg>新用户常见问题</h3></div>
+        <div class="faq">
+          <details open><summary>我第一次打开，为什么已经有课了？</summary><p>那是一份示例课表，方便你直接看到完整效果。到「课表维护」点「清空全部」，再录入自己的课程即可。改完数据只存在你自己的浏览器里。</p></details>
+          <details><summary>一定要联网、一定要配 AI 吗？</summary><p>不用。整个本地核心（课表、查询、提醒、例外、导出）完全离线运行。AI 只是可选增强：不配或调用失败时，自然语言问答与写入会自动走本地规则解析，功能依旧可用。</p></details>
+          <details><summary>「单周 / 双周」和「学期第一周周一」是什么？</summary><p>程序以「设置」里的学期第一周周一为起点推算当前是第几周，奇数周为单周、偶数周为双周。课表上「1-15单」表示第 1–15 周里的单周上课，「2-16双」表示第 2–16 周里的双周上课，「9-15单」表示只在第 9–15 周的单周上。起始日期填错会导致课程显示不对，请先设置正确。</p></details>
+          <details><summary>一格里有好几门课（按单双周分开上）怎么录？</summary><p>这是大学课表常见情况，例如周三 1-2 节同时排了概率统计(1-16)、操作系统(2-16双)、数字图像处理(1-15单)。<b>把每一门分别录成一条记录</b>，星期、连堂节次相同，只改课程名、周次起止和单双周；本周网格会把它们并列在同一格里，并给这一周真正生效的那门标上「本周」。若同一格出现多个「本周」，说明课表本身在这一周排了多门（合班或不同教室），程序如实并列，不会擅自合并。</p></details>
+          <details><summary>连堂大节和作息时间怎么对应？</summary><p>课表按大节排课：1-2、3-4、5-6、7-8 各占一个格子，晚上 9、10、11 节各占一格。录入时填「起始节 / 结束节」，例如 3-4 节连堂填 3 和 4，单节填两个相同数字。上课时间由「作息时间表」里第 3 节的上班时间和第 4 节的下课时间决定，共 11 节，成都 / 什邡校区可分别维护。</p></details>
+          <details><summary>内置示例课表用的是哪张表？</summary><p>按你提供的班级课表结构录入：班级 20254020604、人工智能专业、2026-2027 学年第一学期、11 节作息、连堂大节、周次+单双周、课程代码与教师、成都校区教学楼教室。图片有拼接痕迹且含另一张什邡校区 5-20 周课表，示例取主表（成都校区 1-16 周）并做了合理补全，用于验证字段兼容，不保证逐字一致。</p></details>
+          <details><summary>数据会丢吗？换电脑怎么办？</summary><p>数据存在浏览器本地存储里，正常刷新、关闭重开都在。清理浏览器数据会清掉，建议偶尔点「导出数据 JSON」备份；换设备时用「导入数据 JSON」恢复。</p></details>
+          <details><summary>为什么按 Ctrl+Shift+T 没弹出卡片？</summary><p>网页只能接收当前页面内的按键，注册不了系统级全局热键。请保持本页面处于焦点状态再按，或直接点「今日 / 本周」页的「查看详情」按钮。</p></details>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer class="footer">智能课表助手 · PBL3-7　｜　本地核心离线可运行，AI 为可选增强层　｜　数据仅保存在本机浏览器</footer>
+
+<div class="toast" id="toast"></div>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-mask" id="modalMask"></div>
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modalTitle">提示</h3><button class="modal-close" id="modalClose">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
